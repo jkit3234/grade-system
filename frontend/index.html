@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학생 성적 관리 시스템</title>
+    <style>
+        /* 전체 레이아웃 */
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1 { color: #333; text-align: center; }
+        h2 { color: #555; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+
+        /* 입력 폼 */
+        .form-group { margin: 10px 0; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #45a049; }
+        button.delete { background: #f44336; }
+
+        /* 테이블 */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: #4CAF50; color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+
+        /* 등급 색상 */
+        .grade-A { color: #2196F3; font-weight: bold; }
+        .grade-B { color: #4CAF50; font-weight: bold; }
+        .grade-C { color: #FF9800; font-weight: bold; }
+        .grade-D { color: #FF5722; font-weight: bold; }
+        .grade-F { color: #f44336; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🎓 학생 성적 관리 시스템</h1>
+
+    <!-- 학생 등록 섹션 -->
+    <h2>학생 등록</h2>
+    <div class="form-group">
+        <input type="text" id="studentName" placeholder="이름">
+        <input type="text" id="studentNumber" placeholder="학번">
+        <button onclick="addStudent()">학생 등록</button>
+    </div>
+
+    <!-- 성적 입력 섹션 -->
+    <h2>성적 입력</h2>
+    <div class="form-group">
+        <input type="number" id="studentId" placeholder="학생 ID">
+        <input type="number" id="korean" placeholder="국어" min="0" max="100">
+        <input type="number" id="math" placeholder="수학" min="0" max="100">
+        <input type="number" id="english" placeholder="영어" min="0" max="100">
+        <button onclick="addScore()">성적 등록</button>
+    </div>
+
+    <!-- 학생 목록 섹션 -->
+    <h2>학생 목록</h2>
+    <button onclick="loadStudents()">새로고침</button>
+    <table id="studentTable">
+        <thead>
+            <tr>
+                <th>ID</th><th>이름</th><th>학번</th><th>삭제</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <!-- 성적 조회 섹션 -->
+    <h2>성적 조회</h2>
+    <button onclick="loadScores()">새로고침</button>
+    <table id="scoreTable">
+        <thead>
+            <tr>
+                <th>이름</th><th>학번</th><th>국어</th><th>수학</th><th>영어</th><th>평균</th><th>등급</th><th>삭제</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const API = 'http://localhost:3000/api';  // 백엔드 API 주소
+
+        // 페이지 로드시 자동으로 데이터 불러오기
+        window.onload = () => {
+            loadStudents();
+            loadScores();
+        };
+
+        // 학생 목록 불러오기
+        async function loadStudents() {
+            const res = await fetch(`${API}/students`);   // GET 요청
+            const students = await res.json();
+            const tbody = document.querySelector('#studentTable tbody');
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.student_number}</td>
+                    <td><button class="delete" onclick="deleteStudent(${s.id})">삭제</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // 성적 목록 불러오기
+        async function loadScores() {
+            const res = await fetch(`${API}/scores`);     // GET 요청
+            const scores = await res.json();
+            const tbody = document.querySelector('#scoreTable tbody');
+            tbody.innerHTML = scores.map(s => `
+                <tr>
+                    <td>${s.name}</td>
+                    <td>${s.student_number}</td>
+                    <td>${s.korean}</td>
+                    <td>${s.math}</td>
+                    <td>${s.english}</td>
+                    <td>${s.average}</td>
+                    <td class="grade-${s.grade}">${s.grade}</td>
+                    <td><button class="delete" onclick="deleteScore(${s.id})">삭제</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // 학생 등록
+        async function addStudent() {
+            const name = document.getElementById('studentName').value;
+            const student_number = document.getElementById('studentNumber').value;
+            await fetch(`${API}/students`, {
+                method: 'POST',                          // POST 요청
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, student_number })
+            });
+            loadStudents();  // 등록 후 목록 새로고침
+        }
+
+        // 성적 등록
+        async function addScore() {
+            const student_id = document.getElementById('studentId').value;
+            const korean = document.getElementById('korean').value;
+            const math = document.getElementById('math').value;
+            const english = document.getElementById('english').value;
+            await fetch(`${API}/scores`, {
+                method: 'POST',                          // POST 요청
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id, korean, math, english })
+            });
+            loadScores();  // 등록 후 목록 새로고침
+        }
+
+        // 학생 삭제
+        async function deleteStudent(id) {
+            await fetch(`${API}/students/${id}`, { method: 'DELETE' });  // DELETE 요청
+            loadStudents();
+            loadScores();
+        }
+
+        // 성적 삭제
+        async function deleteScore(id) {
+            await fetch(`${API}/scores/${id}`, { method: 'DELETE' });    // DELETE 요청
+            loadScores();
+        }
+    </script>
+</body>
+</html>

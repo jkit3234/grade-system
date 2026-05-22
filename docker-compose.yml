@@ -1,0 +1,49 @@
+# docker-compose.yml - 컨테이너 3개를 한번에 실행하는 설정 파일
+
+services:
+
+  # 데이터베이스 컨테이너
+  db:
+    image: mysql:8.0                  # MySQL 8.0 이미지 사용
+    container_name: grade-db          # 컨테이너 이름
+    environment:
+      MYSQL_ROOT_PASSWORD: 1234       # root 비밀번호
+      MYSQL_DATABASE: gradedb         # 자동으로 생성할 DB 이름
+    ports:
+      - "3306:3306"                   # 호스트:컨테이너 포트 연결
+    volumes:
+      - db-data:/var/lib/mysql        # 데이터 영구 저장 (컨테이너 꺼져도 유지)
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # 초기화 SQL 자동 실행
+    networks:
+      - grade-network                 # 컨테이너 간 통신 네트워크
+
+  # 백엔드 컨테이너
+  backend:
+    build: ./backend                  # backend 폴더의 Dockerfile로 빌드
+    container_name: grade-backend     # 컨테이너 이름
+    ports:
+      - "3000:3000"                   # 호스트:컨테이너 포트 연결
+    depends_on:
+      - db                            # db 컨테이너가 먼저 실행된 후 시작
+    networks:
+      - grade-network
+
+  # 프론트엔드 컨테이너
+  frontend:
+    build: ./frontend                 # frontend 폴더의 Dockerfile로 빌드
+    container_name: grade-frontend    # 컨테이너 이름
+    ports:
+      - "80:80"                       # 호스트:컨테이너 포트 연결
+    depends_on:
+      - backend                       # backend 컨테이너가 먼저 실행된 후 시작
+    networks:
+      - grade-network
+
+# 네트워크 정의 - 컨테이너끼리 이름으로 통신 가능하게 해줌
+networks:
+  grade-network:
+    driver: bridge
+
+# 볼륨 정의 - DB 데이터 영구 저장용
+volumes:
+  db-data:
